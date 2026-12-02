@@ -3,6 +3,10 @@ import { hederaService } from '../../services/hedera.service.js';
 import { aiService } from '../../services/ai.service.js';
 import { agentRegistryService } from '../../services/agentRegistry.service.js';
 import { badgeService } from '../../services/badge.service.js';
+import { ledgerService } from '../../services/ledger.service.js';
+import { mirrorNodeService } from '../../services/mirrorNode.service.js';
+
+const PRICE_TINYBARS = 1000000; // 0.01 HBAR per verified claim
 
 const BADGE_IMAGE_MAP = {
   BRONZE: process.env.BADGE_BRONZE_IPFS_URL,
@@ -49,6 +53,44 @@ export const marketplaceController = {
           message: 'Invalid Hedera account ID format'
         });
       }
+
+      // Replay protection: one payment can only ever buy once
+      if (ledgerService.has('revenue', transactionId)) {
+        return res.status(409).json({
+          success: false,
+          error: 'Payment already used',
+          message: 'This transaction has already been counted as a purchase'
+        });
+      }
+
+      // Verify the payment on-chain via the Mirror Node (do not trust the client)
+      const paymentAccountId = process.env.PAYMENT_ACCOUNT_ID || hederaService.operatorId;
+      if (process.env.PAYMENT_VERIFICATION !== 'off') {
+        const payment = await mirrorNodeService.verifyHbarPayment({
+          txId: transactionId,
+          toAccountId: paymentAccountId,
+          minTinybars: PRICE_TINYBARS,
+          expectedFrom: buyerAccountId
+        });
+        if (!payment.ok) {
+          const status = payment.reason === 'mirror_unavailable' ? 503 : 402;
+          return res.status(status).json({
+            success: false,
+            error: 'Payment not verified',
+            reason: payment.reason,
+            message: `Could not verify a payment of 0.01 HBAR to ${paymentAccountId} from ${buyerAccountId}`
+          });
+        }
+      }
+
+      // Book the revenue (deduplicated by tx id, published to the HCS ledger)
+      await ledgerService.recordRevenue({
+        txId: transactionId,
+        counterparty: buyerAccountId,
+        amountTinybars: PRICE_TINYBARS,
+        category: 'claim_sale',
+        memo: String(claim).slice(0, 80)
+      });
 
       console.log(`💰 Processing purchase for: ${buyerAccountId}`);
 
@@ -156,6 +198,14 @@ export const marketplaceController = {
 
           // Transfer to submitter using tinybars to avoid decimal issues
           const transferResult = await hederaService.transferHbarTinybars(sellerAccountId, submitterTinybars);
+          // The payout to the original submitter is a real cost of the sale
+          await ledgerService.recordCost({
+            txId: transferResult.transactionId,
+            counterparty: sellerAccountId,
+            amountTinybars: submitterTinybars,
+            category: 'revenue_share',
+            memo: 'submitter share (70%)'
+          });
           revenueDistribution.submitter = {
             accountId: sellerAccountId,
             amount: submitterShare,

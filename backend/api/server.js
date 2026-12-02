@@ -10,8 +10,10 @@ import marketplaceRouter from './routes/marketplace.js';
 import badgesRouter from './routes/badges.js';
 import usersRouter from './routes/users.js';
 import statsRouter from './routes/stats.js';
+import ledgerRouter from './routes/ledger.js';
 
 // Import services
+import { ledgerService } from '../services/ledger.service.js';
 import { hederaService } from '../services/hedera.service.js';
 import { storageService } from '../services/storage.service.js';
 import { agentRegistryService } from '../services/agentRegistry.service.js';
@@ -76,6 +78,7 @@ app.use('/api/marketplace', marketplaceRouter);
 app.use('/api/badges', badgesRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/stats', statsRouter);
+app.use('/api/ledger', ledgerRouter);
 
 // Root endpoint
 app.get('/', (req, res) => {
@@ -88,6 +91,7 @@ app.get('/', (req, res) => {
       badges: '/api/badges',
       users: '/api/users',
       stats: '/api/stats',
+      ledger: '/api/ledger',
       health: '/health'
     },
     docs: '/api/docs'
@@ -126,6 +130,7 @@ async function startServer() {
     // Initialize services
     console.log('📦 Initializing services...');
     await storageService.initialize();
+    await ledgerService.initialize();
     await hederaService.initialize();
     await badgeService.initialize();
 
@@ -161,6 +166,8 @@ async function startServer() {
       console.log(`   GET    /api/users/:accountId`);
       console.log(`   GET    /api/stats`);
       console.log(`   GET    /api/stats/leaderboard`);
+      console.log(`   GET    /api/ledger`);
+      console.log(`   GET    /api/ledger/summary`);
       console.log('\n💡 Press Ctrl+C to stop the server\n');
     });
 

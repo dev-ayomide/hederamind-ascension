@@ -1,9 +1,14 @@
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 import { LedgerService } from './ledger.service.js';
+
+// The service logs with emoji; keep test output ASCII (Node's test runner can
+// mis-parse split multi-byte output from child processes).
+mock.method(console, 'log', () => {});
+mock.method(console, 'error', () => {});
 
 async function tmpFile() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ledger-test-'));
