@@ -52,16 +52,16 @@ class HederaService {
   /**
    * Submit message to HCS topic
    */
-  async submitToHCS(message) {
+  async submitToHCS(message, topicId = this.topicId) {
     try {
       const client = await this.getClient();
-      
-      const messageString = typeof message === 'string' 
-        ? message 
+
+      const messageString = typeof message === 'string'
+        ? message
         : JSON.stringify(message);
 
       const transaction = await new TopicMessageSubmitTransaction()
-        .setTopicId(this.topicId)
+        .setTopicId(topicId)
         .setMessage(messageString)
         .execute(client);
 
@@ -70,7 +70,7 @@ class HederaService {
       return {
         success: true,
         transactionId: transaction.transactionId.toString(),
-        topicId: this.topicId,
+        topicId,
         status: receipt.status.toString(),
         timestamp: new Date().toISOString()
       };
