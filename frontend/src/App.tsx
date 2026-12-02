@@ -6,9 +6,10 @@ import Marketplace from './components/Marketplace'
 import BadgeGallery from './components/BadgeGallery'
 import Leaderboard from './components/Leaderboard'
 import ActivityFeed from './components/ActivityFeed'
+import AgentBooks from './components/AgentBooks'
 
 function App() {
-  const [activeTab, setActiveTab] = useState<'verify' | 'marketplace' | 'badges' | 'stats'>('verify')
+  const [activeTab, setActiveTab] = useState<'books' | 'verify' | 'marketplace' | 'badges' | 'stats'>('books')
 
   return (
     <div className="min-h-screen">
@@ -25,7 +26,7 @@ function App() {
             The AI That Never Lies
           </p>
           <p className="text-base sm:text-lg text-slate-600 px-2">
-            Autonomous truth verification marketplace on Hedera blockchain
+            An autonomous agent on Hedera that earns, pays for its own inputs, and publishes its books
           </p>
         </div>
 
@@ -33,6 +34,17 @@ function App() {
 
         {/* Navigation Tabs */}
         <div className="flex justify-center gap-2 sm:gap-4 mb-8 flex-wrap px-2">
+          <button
+            onClick={() => setActiveTab('books')}
+            className={`px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-semibold transition-all flex items-center gap-2 text-sm sm:text-base ${
+              activeTab === 'books'
+                ? 'bg-primary-100 text-slate-900 border-2 border-primary-300 shadow-md'
+                : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 hover:border-slate-300'
+            }`}
+          >
+            <span>💰</span>
+            <span className="whitespace-nowrap">Agent Books</span>
+          </button>
           <button
             onClick={() => setActiveTab('verify')}
             className={`px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-semibold transition-all flex items-center gap-2 text-sm sm:text-base ${
@@ -82,6 +94,7 @@ function App() {
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
           <div className="lg:col-span-2">
+            {activeTab === 'books' && <AgentBooks />}
             {activeTab === 'verify' && <ClaimVerifier />}
             {activeTab === 'marketplace' && <Marketplace />}
             {activeTab === 'badges' && <BadgeGallery />}

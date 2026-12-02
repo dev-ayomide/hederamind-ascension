@@ -106,3 +106,19 @@ export const checkHealth = async () => {
 };
 
 export default api;
+
+// Agent books (ledger) and self-management (policy)
+export const getLedgerSummary = async () => {
+  const { data } = await api.get('/api/ledger/summary');
+  return data;
+};
+
+export const getLedgerEntries = async (limit: number = 15) => {
+  const { data } = await api.get('/api/ledger', { params: { limit } });
+  return data;
+};
+
+export const getPolicy = async () => {
+  const { data } = await api.get('/api/policy');
+  return data;
+};
