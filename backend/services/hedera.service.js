@@ -27,7 +27,9 @@ class HederaService {
       }
 
       const privateKey = PrivateKey.fromString(this.operatorKey);
-      this.client = Client.forTestnet().setOperator(this.operatorId, privateKey);
+      const network = process.env.HEDERA_NETWORK || 'testnet';
+      const baseClient = network === 'mainnet' ? Client.forMainnet() : Client.forTestnet();
+      this.client = baseClient.setOperator(this.operatorId, privateKey);
       
       this.isInitialized = true;
       console.log('✅ Hedera service initialized');
