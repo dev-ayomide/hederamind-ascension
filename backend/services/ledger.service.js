@@ -38,6 +38,16 @@ export class LedgerService {
     this.entries = [];
     this.keys = new Set();
     this.saving = Promise.resolve();
+    this.publishQueue = Promise.resolve();
+  }
+
+  /** Retry unpublished entries every `everyMs` (default 60s). Returns the timer. */
+  startRetryLoop(everyMs = 60_000) {
+    const timer = setInterval(() => {
+      this.publishPending().catch((error) => console.error('⚠️  Ledger retry failed:', error.message));
+    }, everyMs);
+    timer.unref?.();
+    return timer;
   }
 
   async initialize() {
@@ -151,9 +161,21 @@ export class LedgerService {
     return this.record({ ...args, type: ENTRY_TYPES.COST });
   }
 
-  /** Publish one entry to HCS. A failure is stored on the entry and can be retried. */
-  async publish(entry) {
+  /**
+   * Publish one entry to HCS. Publishing is serialised: two submissions created in
+   * the same instant can get the same transaction id and one is rejected as
+   * DUPLICATE_TRANSACTION. A failure is stored on the entry and can be retried.
+   */
+  publish(entry) {
+    const run = this.publishQueue.then(() => this.publishNow(entry));
+    this.publishQueue = run.catch(() => {});
+    return run;
+  }
+
+  async publishNow(entry) {
     if (!this.topicId) return false;
+    // already published (e.g. by the retry loop while this call was queued)
+    if (entry.hcs?.transactionId || entry.hcs?.sequenceNumber) return true;
     try {
       const payload = { v: 1, kind: 'ledger', ...pickEntryFields(entry) };
       const result = await this.publisher(payload, this.topicId);

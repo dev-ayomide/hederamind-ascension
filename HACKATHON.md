@@ -26,8 +26,10 @@ Updated as work lands (see commit history for the order).
 | Revenue and cost ledger | Done (Day 1) | Append-only, deduplicated, published to an HCS topic, rebuildable from the topic |
 | Ledger API (`/api/ledger`) | Done (Day 1) | Entries and P&L summary |
 | Dedicated ledger topic script | Done (Day 1) | `npm run create:ledger-topic` |
-| x402 paywall + client | Planned | Day 2 |
-| On-chain cost side (paid evidence) | Planned | Day 2 |
+| x402 paywall + client | Done (Day 2) | `POST /api/x402/verify` in HBAR via Blocky402; `scripts/agentClient.js` for other agents |
+| On-chain cost side (paid evidence) | Done (Day 2) | Agent buys sources from the EvidenceAgent over x402, with a spend cap and payee allowlist. The EvidenceAgent is run by the builder (said openly) |
+| Inference cost | Done (Day 2) | Groq cost booked as a labelled OFF-CHAIN ESTIMATE |
+| Groq model fix | Done (Day 2) | The old model id was unavailable and silently fell back to mock verdicts; the paid path never serves mocks |
 | Pricing/budget policy engine | Planned | Day 3 |
 | ERC-8004 / HCS-14 identity, mainnet | Planned | Day 3 |
 | Dashboard | Planned | Day 4 |

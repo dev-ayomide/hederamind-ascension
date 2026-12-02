@@ -180,3 +180,25 @@ test('off-chain costs are flagged and split out in the summary', async () => {
   assert.equal(s.offchainCostTinybars, 180_000);
   assert.equal(s.netTinybars, 620_000);
 });
+
+test('HCS publishing is serialised so simultaneous entries cannot collide', async () => {
+  let active = 0;
+  let maxActive = 0;
+  const publisher = async () => {
+    active++;
+    maxActive = Math.max(maxActive, active);
+    await new Promise((r) => setTimeout(r, 5));
+    active--;
+    return { transactionId: 'tx' };
+  };
+  const { build } = makeLedger();
+  const ledger = await build({ publisher });
+
+  await Promise.all([
+    ledger.recordCost({ txId: 'a', counterparty: '0.0.8', amountTinybars: 1 }),
+    ledger.recordCost({ txId: 'b', counterparty: 'groq', amountTinybars: 1, offchain: true }),
+    ledger.recordRevenue({ txId: 'c', counterparty: '0.0.77', amountTinybars: 1 })
+  ]);
+  assert.equal(maxActive, 1);
+  assert.ok(ledger.entries.every((e) => e.hcs?.transactionId === 'tx'));
+});

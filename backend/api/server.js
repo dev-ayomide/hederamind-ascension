@@ -157,6 +157,8 @@ async function startServer() {
     console.log('📦 Initializing services...');
     await storageService.initialize();
     await ledgerService.initialize();
+    ledgerService.startRetryLoop();
+    ledgerService.publishPending().catch(() => {});
     await hederaService.initialize();
     await badgeService.initialize();
 
