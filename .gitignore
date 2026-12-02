@@ -34,3 +34,6 @@ temp-*.js
 # Build artifacts
 dist/
 build/
+
+# Self-funded ledger (hackathon)
+data/ledger.jsonl
