@@ -11,6 +11,10 @@ import badgesRouter from './routes/badges.js';
 import usersRouter from './routes/users.js';
 import statsRouter from './routes/stats.js';
 import ledgerRouter from './routes/ledger.js';
+import x402Router from './routes/x402.js';
+import { paymentMiddleware } from '@x402/express';
+import { createResourceServer, paidRoute } from '../services/x402.service.js';
+import { x402Config, onX402Settled } from './controllers/x402.controller.js';
 
 // Import services
 import { ledgerService } from '../services/ledger.service.js';
@@ -71,6 +75,28 @@ app.get('/health', (req, res) => {
     version: '2.0.0'
   });
 });
+
+// x402 paywall: the agent sells verifications for HBAR. The middleware must be
+// mounted BEFORE the router so the paid route can never be reached unpaid.
+if (process.env.AGENT_ACCOUNT_ID) {
+  const { payTo, priceTinybars } = x402Config();
+  app.use(
+    paymentMiddleware(
+      {
+        'POST /api/x402/verify': paidRoute({
+          payTo,
+          tinybars: priceTinybars,
+          description: 'Verify a factual claim, grounded in purchased sources'
+        })
+      },
+      createResourceServer({ onSettled: onX402Settled })
+    )
+  );
+  app.use('/api/x402', x402Router);
+} else {
+  console.warn('⚠️  AGENT_ACCOUNT_ID not set: x402 paywall disabled');
+  app.use('/api/x402', (req, res) => res.status(503).json({ error: 'x402 service not configured' }));
+}
 
 // API Routes
 app.use('/api/claims', claimsRouter);

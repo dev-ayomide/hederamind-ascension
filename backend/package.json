@@ -12,6 +12,8 @@
     "deploy:registry": "node scripts/deployAgentRegistry.js",
     "create:badge-token": "node scripts/createBadgeToken.js",
     "create:ledger-topic": "node scripts/createLedgerTopic.js",
+    "evidence": "node evidence/server.js",
+    "agent:client": "node scripts/agentClient.js",
     "clean:demo": "node scripts/cleanDemoData.js"
   },
   "keywords": [
