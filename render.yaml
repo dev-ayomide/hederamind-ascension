@@ -1,0 +1,59 @@
+# Render blueprint for the hackathon deployment (two services).
+# Secrets (sync: false) are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: hederamind-ascension-api
+    runtime: node
+    rootDir: backend
+    branch: agentic-markets
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HEDERA_NETWORK
+        value: testnet
+      - key: PAYMENT_VERIFICATION
+        value: strict
+      - key: OPERATOR_ID
+        sync: false
+      - key: OPERATOR_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: TOPIC_ID
+        sync: false
+      - key: LEDGER_TOPIC_ID
+        sync: false
+      - key: PAYMENT_ACCOUNT_ID
+        sync: false
+      - key: AGENT_ACCOUNT_ID
+        sync: false
+      - key: AGENT_PRIVATE_KEY
+        sync: false
+      - key: LEDGER_INTERNAL_ACCOUNTS
+        sync: false
+      # Public URL of the evidence service below, e.g. https://hederamind-evidence.onrender.com/evidence
+      - key: EVIDENCE_URL
+        sync: false
+
+  - type: web
+    name: hederamind-evidence
+    runtime: node
+    rootDir: backend
+    branch: agentic-markets
+    buildCommand: npm install
+    startCommand: npm run evidence
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HEDERA_NETWORK
+        value: testnet
+      - key: EVIDENCE_PAY_TO
+        sync: false
+      - key: EVIDENCE_PRICE_TINYBARS
+        value: "200000"
