@@ -110,6 +110,13 @@ class MirrorNodeService {
     };
   }
 
+  /** Account HBAR balance in tinybars, or null if it cannot be read. */
+  async getAccountBalance(accountId) {
+    const body = await this.getJson(`/api/v1/balances?account.id=${encodeURIComponent(accountId)}`);
+    const balance = body?.balances?.[0]?.balance;
+    return Number.isFinite(balance) ? balance : null;
+  }
+
   /**
    * Read all messages of an HCS topic (follows pagination). Messages are
    * decoded from base64; entries that are not valid JSON are skipped.

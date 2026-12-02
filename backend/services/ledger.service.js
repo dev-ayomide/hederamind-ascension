@@ -172,6 +172,14 @@ export class LedgerService {
     return run;
   }
 
+  /** Publish an arbitrary JSON record (e.g. a policy decision) through the same serial queue. */
+  publishRaw(payload) {
+    if (!this.topicId) return Promise.resolve(null);
+    const run = this.publishQueue.then(() => this.publisher(payload, this.topicId));
+    this.publishQueue = run.catch(() => {});
+    return run;
+  }
+
   async publishNow(entry) {
     if (!this.topicId) return false;
     // already published (e.g. by the retry loop while this call was queued)
