@@ -20,7 +20,10 @@ export const facilitatorUrl = () =>
 /** HBAR price in x402 terms: asset 0.0.0, amount in tinybars. */
 export const hbarPrice = (tinybars) => ({ asset: '0.0.0', amount: String(tinybars) });
 
-/** Route config for one paid endpoint, e.g. routeKey = "GET /evidence". */
+/**
+ * Route config for one paid endpoint, e.g. routeKey = "GET /evidence".
+ * `tinybars` is a number, or a function returning the CURRENT price (dynamic pricing).
+ */
 export function paidRoute({ payTo, tinybars, description, maxTimeoutSeconds = 120 }) {
   return {
     accepts: [
@@ -28,7 +31,7 @@ export function paidRoute({ payTo, tinybars, description, maxTimeoutSeconds = 12
         scheme: 'exact',
         network: hederaNetworkId(),
         payTo,
-        price: hbarPrice(tinybars),
+        price: typeof tinybars === 'function' ? () => hbarPrice(tinybars()) : hbarPrice(tinybars),
         maxTimeoutSeconds
       }
     ],

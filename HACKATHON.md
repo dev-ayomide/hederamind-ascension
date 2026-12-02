@@ -30,7 +30,7 @@ Updated as work lands (see commit history for the order).
 | On-chain cost side (paid evidence) | Done (Day 2) | Agent buys sources from the EvidenceAgent over x402, with a spend cap and payee allowlist. The EvidenceAgent is run by the builder (said openly) |
 | Inference cost | Done (Day 2) | Groq cost booked as a labelled OFF-CHAIN ESTIMATE |
 | Groq model fix | Done (Day 2) | The old model id was unavailable and silently fell back to mock verdicts; the paid path never serves mocks |
-| Pricing/budget policy engine | Planned | Day 3 |
+| Pricing/budget policy engine | Done (Day 3) | Price follows unit cost at a target margin; low balance drops paid evidence; balance below a floor pauses. Every decision is published to HCS. `GET /api/policy` |
 | ERC-8004 / HCS-14 identity, mainnet | Planned | Day 3 |
 | Dashboard | Planned | Day 4 |
 

@@ -5,10 +5,12 @@ import { evidenceBuyer } from '../../services/evidenceBuyer.service.js';
 import { formatEvidenceForPrompt } from '../../services/evidence.service.js';
 import { estimateInferenceTinybars } from '../../services/inferenceCost.js';
 import { hederaNetworkId, facilitatorUrl } from '../../services/x402.service.js';
+import { policyEngine } from '../../services/policy.instance.js';
 
+// The price is set by the policy engine (starts at X402_PRICE_TINYBARS, default 0.01 HBAR)
 export const x402Config = () => ({
   payTo: process.env.AGENT_ACCOUNT_ID,
-  priceTinybars: Number(process.env.X402_PRICE_TINYBARS || 1000000) // 0.01 HBAR
+  priceTinybars: policyEngine.getPrice()
 });
 
 /**

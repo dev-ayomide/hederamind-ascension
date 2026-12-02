@@ -9,6 +9,7 @@
 import { createPayingFetch, paidGet, PaymentRefused } from './agentWallet.service.js';
 import { ledgerService } from './ledger.service.js';
 import { mirrorNodeService } from './mirrorNode.service.js';
+import { policyEngine } from './policy.instance.js';
 
 class EvidenceBuyer {
   constructor() {
@@ -37,6 +38,8 @@ class EvidenceBuyer {
   async buy(claim) {
     const c = this.config;
     if (!this.isEnabled()) return { sources: [], skipped: 'agent_wallet_not_configured' };
+    // Policy: when the balance is low the agent saves money by not buying evidence
+    if (!policyEngine.shouldBuyEvidence()) return { sources: [], skipped: `policy_${policyEngine.state.mode}` };
 
     try {
       this.payingFetch ||= createPayingFetch({ accountId: c.accountId, privateKey: c.privateKey, maxTinybars: c.maxTinybars });

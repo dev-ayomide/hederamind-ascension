@@ -15,6 +15,7 @@ import x402Router from './routes/x402.js';
 import { paymentMiddleware } from '@x402/express';
 import { createResourceServer, paidRoute } from '../services/x402.service.js';
 import { x402Config, onX402Settled } from './controllers/x402.controller.js';
+import { policyEngine } from '../services/policy.instance.js';
 
 // Import services
 import { ledgerService } from '../services/ledger.service.js';
@@ -79,13 +80,22 @@ app.get('/health', (req, res) => {
 // x402 paywall: the agent sells verifications for HBAR. The middleware must be
 // mounted BEFORE the router so the paid route can never be reached unpaid.
 if (process.env.AGENT_ACCOUNT_ID) {
-  const { payTo, priceTinybars } = x402Config();
+  const { payTo } = x402Config();
+  // Policy kill switch: when the agent is paused it refuses BEFORE any payment is requested
+  app.post('/api/x402/verify', (req, res, next) => {
+    if (!policyEngine.isPaused()) return next();
+    res.status(503).json({
+      error: 'Agent paused',
+      message: 'The agent is paused by its balance policy and is not accepting paid requests right now',
+      reason: policyEngine.state.reason
+    });
+  });
   app.use(
     paymentMiddleware(
       {
         'POST /api/x402/verify': paidRoute({
           payTo,
-          tinybars: priceTinybars,
+          tinybars: () => policyEngine.getPrice(),
           description: 'Verify a factual claim, grounded in purchased sources'
         })
       },
@@ -105,6 +115,9 @@ app.use('/api/badges', badgesRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/stats', statsRouter);
 app.use('/api/ledger', ledgerRouter);
+
+// The agent's current pricing mode and recent self-decisions (public, read-only)
+app.get('/api/policy', (req, res) => res.json({ success: true, policy: policyEngine.snapshot() }));
 
 // Root endpoint
 app.get('/', (req, res) => {
@@ -159,6 +172,10 @@ async function startServer() {
     await ledgerService.initialize();
     ledgerService.startRetryLoop();
     ledgerService.publishPending().catch(() => {});
+    if (process.env.AGENT_ACCOUNT_ID) {
+      await policyEngine.evaluate().catch((error) => console.error('⚠️  Initial policy evaluation failed:', error.message));
+      policyEngine.start();
+    }
     await hederaService.initialize();
     await badgeService.initialize();
 
