@@ -27,10 +27,14 @@
   "license": "MIT",
   "dependencies": {
     "@hashgraph/sdk": "^2.27.0",
-    "ethers": "^6.13.2",
+    "@x402/core": "^2.33.0",
+    "@x402/express": "^2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "@x402/hedera": "^2.33.0",
     "axios": "^1.6.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
+    "ethers": "^6.13.2",
     "express": "^4.18.2",
     "groq-sdk": "^0.3.0",
     "solc": "^0.8.26-fixed"

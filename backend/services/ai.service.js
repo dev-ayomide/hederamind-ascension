@@ -9,7 +9,7 @@ class AIService {
   constructor() {
     this.apiKey = process.env.GROQ_API_KEY || process.env.GROK_API_KEY;
     this.endpoint = "https://api.groq.com/openai/v1/chat/completions";
-    this.model = "llama-3.3-70b-versatile";
+    this.model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
     this.requestCount = 0;
     this.cacheEnabled = true;
     this.cache = new Map();
@@ -23,30 +23,52 @@ class AIService {
   }
 
   /**
-   * Verify a claim using AI
+   * Verify a claim using AI.
+   *
+   * options.evidence         numbered source text to ground the answer (optional)
+   * options.allowMockFallback  when true (default, legacy demo flows) an AI failure
+   *                          falls back to a canned mock verdict, flagged `mock: true`.
+   *                          The paid x402 path passes false so it never sells a mock.
+   *
+   * The result includes `usage` (token counts) so callers can book the inference cost.
    */
-  async verifyClaim(claim) {
+  async verifyClaim(claim, { evidence = '', allowMockFallback = true } = {}) {
     try {
+      const useCache = this.cacheEnabled && !evidence;
+
       // Check cache first
-      if (this.cacheEnabled && this.cache.has(claim)) {
+      if (useCache && this.cache.has(claim)) {
         console.log('💾 Cache hit for claim');
         return this.cache.get(claim);
       }
 
       if (!this.apiKey || this.apiKey.includes('your-')) {
+        if (!allowMockFallback) throw new Error('GROQ_API_KEY is not configured');
         return this.mockVerification(claim);
       }
 
+      const evidenceBlock = evidence
+        ? `\n\nEvidence (numbered sources, may be incomplete):\n${evidence}\n\nUse the evidence where it is relevant and cite sources like [1]. If it does not settle the claim, rely on well-established knowledge.`
+        : '';
+
       const prompt = `Analyze this claim and respond with either TRUE or FALSE followed by a brief explanation.
 
-Claim: "${claim}"
+Claim: "${claim}"${evidenceBlock}
 
 Format your response exactly like this:
 TRUE - [your explanation]
 OR
 FALSE - [your explanation]`;
 
-      console.log(`🤖 Calling GROQ AI (Request #${++this.requestCount})...`);
+      console.log(`🤖 Calling GROQ AI (${this.model}, request #${++this.requestCount})...`);
+
+      const body = {
+        model: this.model,
+        messages: [{ role: "user", content: prompt }],
+        max_tokens: 800,
+        temperature: 0.2
+      };
+      if (/gpt-oss/.test(this.model)) body.reasoning_effort = 'low';
 
       const response = await fetch(this.endpoint, {
         method: "POST",
@@ -54,12 +76,7 @@ FALSE - [your explanation]`;
           "Authorization": `Bearer ${this.apiKey}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          model: this.model,
-          messages: [{ role: "user", content: prompt }],
-          max_tokens: 256,
-          temperature: 0.3
-        })
+        body: JSON.stringify(body)
       });
 
       if (!response.ok) {
@@ -74,13 +91,17 @@ FALSE - [your explanation]`;
         throw new Error("No content in AI response");
       }
 
-      // Parse response
+      // Parse response: prefer an explicit leading TRUE/FALSE, else fall back to keyword scan
+      const leading = /^\W*(TRUE|FALSE)\b/i.exec(aiResponse);
       const isTrue = aiResponse.toUpperCase().includes('TRUE');
       const isFalse = aiResponse.toUpperCase().includes('FALSE');
 
       let verdict, confidence;
 
-      if (isTrue && !isFalse) {
+      if (leading) {
+        verdict = leading[1].toUpperCase();
+        confidence = this.extractConfidence(aiResponse) || 85;
+      } else if (isTrue && !isFalse) {
         verdict = 'TRUE';
         confidence = this.extractConfidence(aiResponse) || 85;
       } else if (isFalse && !isTrue) {
@@ -95,15 +116,20 @@ FALSE - [your explanation]`;
         verdict,
         confidence,
         reasoning: aiResponse,
-        verifier: 'GROQ AI (Llama 3.3 70B)',
+        verifier: `GROQ AI (${this.model})`,
         rawResponse: aiResponse,
         timestamp: new Date().toISOString(),
-        cached: false
+        cached: false,
+        usage: {
+          model: this.model,
+          promptTokens: result?.usage?.prompt_tokens ?? 0,
+          completionTokens: result?.usage?.completion_tokens ?? 0
+        }
       };
 
-      // Cache result
-      if (this.cacheEnabled) {
-        this.cache.set(claim, { ...verificationResult, cached: true });
+      // Cache result (not when evidence-grounded, so paid calls always run fresh)
+      if (useCache) {
+        this.cache.set(claim, { ...verificationResult, cached: true, usage: null });
       }
 
       console.log(`✅ AI Verification: ${verdict} (${confidence}%)`);
@@ -112,8 +138,8 @@ FALSE - [your explanation]`;
 
     } catch (error) {
       console.error('❌ AI verification failed:', error.message);
+      if (!allowMockFallback) throw error;
       console.log('⚠️  Falling back to mock verification');
-      // Fallback to mock
       return this.mockVerification(claim);
     }
   }
@@ -164,6 +190,7 @@ FALSE - [your explanation]`;
           confidence: scenario.confidence,
           reasoning: scenario.reasoning,
           verifier: 'Mock AI (Demo Mode)',
+          mock: true,
           rawResponse: `${scenario.verdict} - ${scenario.reasoning}`,
           timestamp: new Date().toISOString(),
           cached: false
@@ -180,6 +207,7 @@ FALSE - [your explanation]`;
       confidence,
       reasoning: 'Mock verification - This claim requires expert analysis.',
       verifier: 'Mock AI (Demo Mode)',
+      mock: true,
       rawResponse: `${verdict} - Demo verification`,
       timestamp: new Date().toISOString(),
       cached: false

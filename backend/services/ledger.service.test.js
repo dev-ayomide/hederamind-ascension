@@ -165,3 +165,18 @@ test('getEntries filters, orders newest first and paginates', async () => {
   assert.equal(ledger.getEntries({ externalOnly: true, type: 'revenue' }).total, 1);
   assert.deepEqual(ledger.getEntries({ limit: 1, offset: 1 }).entries.map((e) => e.txId), ['b']);
 });
+
+test('off-chain costs are flagged and split out in the summary', async () => {
+  const { build } = makeLedger();
+  const ledger = await build();
+  await ledger.recordRevenue({ txId: 'r', counterparty: '0.0.77', amountTinybars: 1_000_000 });
+  await ledger.recordCost({ txId: 'c1', counterparty: '0.0.88', amountTinybars: 200_000, category: 'evidence' });
+  const { entry } = await ledger.recordCost({ txId: 'groq:1', counterparty: 'groq', amountTinybars: 180_000, category: 'inference_estimate', offchain: true });
+
+  assert.equal(entry.offchain, true);
+  const s = ledger.getSummary();
+  assert.equal(s.costTinybars, 380_000);
+  assert.equal(s.onchainCostTinybars, 200_000);
+  assert.equal(s.offchainCostTinybars, 180_000);
+  assert.equal(s.netTinybars, 620_000);
+});

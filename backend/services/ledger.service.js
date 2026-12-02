@@ -111,7 +111,7 @@ export class LedgerService {
    * Record one entry. Returns { entry, duplicate }. A duplicate returns the
    * existing entry and writes nothing.
    */
-  async record({ type, txId, counterparty, amountTinybars, category, memo = '' }) {
+  async record({ type, txId, counterparty, amountTinybars, category, memo = '', offchain = false }) {
     if (!Object.values(ENTRY_TYPES).includes(type)) throw new Error(`Invalid ledger type: ${type}`);
     if (!txId || typeof txId !== 'string') throw new Error('txId is required');
     if (!Number.isSafeInteger(amountTinybars) || amountTinybars <= 0) {
@@ -131,6 +131,8 @@ export class LedgerService {
       memo: String(memo).slice(0, 200),
       ts: new Date().toISOString(),
       external: !this.isInternal(counterparty),
+      // true for costs that are NOT paid on Hedera (e.g. inference): an estimate, labelled as such
+      offchain: Boolean(offchain),
       hcs: null
     };
 
@@ -194,6 +196,8 @@ export class LedgerService {
 
     const revenueTinybars = sum(revenue);
     const costTinybars = sum(cost);
+    const offchainCostTinybars = sum(cost.filter((e) => e.offchain));
+    const onchainCostTinybars = costTinybars - offchainCostTinybars;
     const externalRevenueTinybars = sum(externalRevenue);
     const netTinybars = revenueTinybars - costTinybars;
     const externalNetTinybars = externalRevenueTinybars - costTinybars;
@@ -208,11 +212,15 @@ export class LedgerService {
     return {
       revenueTinybars,
       costTinybars,
+      onchainCostTinybars,
+      offchainCostTinybars,
       netTinybars,
       externalRevenueTinybars,
       externalNetTinybars,
       revenueHbar: revenueTinybars / TINYBARS_PER_HBAR,
       costHbar: costTinybars / TINYBARS_PER_HBAR,
+      onchainCostHbar: onchainCostTinybars / TINYBARS_PER_HBAR,
+      offchainCostHbar: offchainCostTinybars / TINYBARS_PER_HBAR,
       netHbar: netTinybars / TINYBARS_PER_HBAR,
       externalRevenueHbar: externalRevenueTinybars / TINYBARS_PER_HBAR,
       externalNetHbar: externalNetTinybars / TINYBARS_PER_HBAR,
@@ -265,7 +273,8 @@ function pickEntryFields(e) {
     category: e.category,
     memo: e.memo,
     ts: e.ts,
-    external: e.external
+    external: e.external,
+    offchain: Boolean(e.offchain)
   };
 }
 
