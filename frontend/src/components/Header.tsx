@@ -1,7 +1,8 @@
 import { Wallet, Loader2 } from 'lucide-react'
 import { useWallet } from '../contexts/WalletContext'
 
-export default function Header() {
+// The wallet button belongs to the legacy marketplace, so it is shown only there.
+export default function Header({ showWallet = true }: { showWallet?: boolean }) {
   const { accountId, isConnected, isConnecting, connect, disconnect } = useWallet()
 
   const handleWalletClick = async () => {
@@ -41,7 +42,8 @@ export default function Header() {
               <span className="text-xs sm:text-sm font-semibold text-emerald-700">Hedera Testnet</span>
             </div>
             
-            <button 
+            {showWallet && (
+            <button
               onClick={handleWalletClick}
               disabled={isConnecting}
               className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl font-semibold transition-all text-xs sm:text-sm whitespace-nowrap ${
@@ -62,6 +64,7 @@ export default function Header() {
                 <span>Connect Wallet</span>
               )}
             </button>
+            )}
           </div>
         </div>
       </div>
