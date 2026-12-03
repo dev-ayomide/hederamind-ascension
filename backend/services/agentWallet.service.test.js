@@ -62,3 +62,16 @@ test('free resources pass straight through', async () => {
   assert.equal(r.receipt, null);
   assert.deepEqual(r.body, { hello: 1 });
 });
+
+test('parsePrivateKey accepts portal hex (with or without 0x) and DER keys', async () => {
+  const { parsePrivateKey } = await import('./agentWallet.service.js');
+  const { PrivateKey } = await import('@x402/hedera');
+  const ecdsa = PrivateKey.generateECDSA();
+  const raw = ecdsa.toStringRaw();
+  const pub = ecdsa.publicKey.toStringRaw();
+  assert.equal(parsePrivateKey(`0x${raw}`).publicKey.toStringRaw(), pub);
+  assert.equal(parsePrivateKey(raw).publicKey.toStringRaw(), pub);
+  assert.equal(parsePrivateKey(` "${ecdsa.toStringDer()}" `).publicKey.toStringRaw(), pub);
+  const ed = PrivateKey.generateED25519();
+  assert.equal(parsePrivateKey(ed.toStringDer()).publicKey.toStringRaw(), ed.publicKey.toStringRaw());
+});

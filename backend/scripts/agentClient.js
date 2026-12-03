@@ -7,7 +7,8 @@
  * Env (backend/.env or exported):
  *   CLIENT_ACCOUNT_ID, CLIENT_PRIVATE_KEY   the payer (falls back to OPERATOR_*)
  *   HEDERA_NETWORK                          testnet (default) or mainnet
- *   AGENT_URL                               base URL (default http://localhost:3002)
+ *   AGENT_URL                               base URL (default: the live agent on Render)
+ *   CLIENT_PRIVATE_KEY may be pasted exactly as portal.hedera.com shows it (0x... hex is fine)
  *
  * The payer needs HBAR; the facilitator pays the network fee.
  */
@@ -20,7 +21,7 @@ import { createPayingFetch } from '../services/agentWallet.service.js';
 dotenv.config({ path: join(dirname(fileURLToPath(import.meta.url)), '../.env') });
 
 const claim = process.argv[2];
-const baseUrl = (process.argv[3] || process.env.AGENT_URL || 'http://localhost:3002').replace(/\/$/, '');
+const baseUrl = (process.argv[3] || process.env.AGENT_URL || 'https://hederamind-ascension-api.onrender.com').replace(/\/$/, '');
 const accountId = process.env.CLIENT_ACCOUNT_ID || process.env.OPERATOR_ID;
 const privateKey = process.env.CLIENT_PRIVATE_KEY || process.env.OPERATOR_KEY;
 const network = process.env.HEDERA_NETWORK || 'testnet';
@@ -33,6 +34,7 @@ if (!claim) {
 const fetchWithPay = createPayingFetch({ accountId, privateKey, network: `hedera:${network}` });
 
 console.log(`\n🤝 ${accountId} -> ${baseUrl}/api/x402/verify`);
+console.log('   (the agent may take up to a minute to wake up on the first call)');
 const response = await fetchWithPay(`${baseUrl}/api/x402/verify`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },

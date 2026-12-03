@@ -17,9 +17,21 @@ import { hederaNetworkId } from './x402.service.js';
  * to the cap check in paidGet). Native HBAR is not a default asset, so it must be
  * allowed explicitly.
  */
+/**
+ * Parse a private key in the formats people actually have:
+ * - DER-encoded (ECDSA or ED25519), as stored in .env
+ * - raw ECDSA hex, with or without 0x, exactly as portal.hedera.com shows it
+ */
+export function parsePrivateKey(key) {
+  const k = String(key || '').trim().replace(/^["']|["']$/g, '');
+  const hex = k.replace(/^0x/i, '');
+  if (/^[0-9a-fA-F]{64}$/.test(hex)) return PrivateKey.fromStringECDSA(hex);
+  return PrivateKey.fromString(k);
+}
+
 export function createPayingFetch({ accountId, privateKey, network = hederaNetworkId(), maxTinybars, baseFetch = globalThis.fetch }) {
   if (!accountId || !privateKey) throw new Error('accountId and privateKey are required to pay over x402');
-  const signer = createClientHederaSigner(accountId, PrivateKey.fromString(privateKey), { network });
+  const signer = createClientHederaSigner(accountId, parsePrivateKey(privateKey), { network });
   return wrapFetchWithPaymentFromConfig(baseFetch, {
     schemes: [{ network: 'hedera:*', client: new ExactHederaScheme(signer) }],
     spendControls: {
