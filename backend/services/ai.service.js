@@ -85,7 +85,10 @@ FALSE - [your explanation]`;
       }
 
       const result = await response.json();
-      const aiResponse = result?.choices?.[0]?.message?.content?.trim();
+      // gpt-oss models sometimes cite as 【3†L1-L4】; normalise to [3]
+      const aiResponse = result?.choices?.[0]?.message?.content
+        ?.replace(/【(\d+)†[^】]*】/g, '[$1]')
+        .trim();
 
       if (!aiResponse) {
         throw new Error("No content in AI response");

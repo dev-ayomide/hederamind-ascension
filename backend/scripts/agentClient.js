@@ -15,7 +15,7 @@
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { decodePaymentResponseHeader } from '@x402/core/http';
+import { decodePaymentResponseHeader, decodePaymentRequiredHeader } from '@x402/core/http';
 import { createPayingFetch } from '../services/agentWallet.service.js';
 
 dotenv.config({ path: join(dirname(fileURLToPath(import.meta.url)), '../.env') });
@@ -35,6 +35,28 @@ const fetchWithPay = createPayingFetch({ accountId, privateKey, network: `hedera
 
 console.log(`\n🤝 ${accountId} -> ${baseUrl}/api/x402/verify`);
 console.log('   (the agent may take up to a minute to wake up on the first call)');
+
+// Step 1: ask without paying, to show the agent's price (HTTP 402)
+const probe = await fetch(`${baseUrl}/api/x402/verify`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ claim })
+});
+if (probe.status === 402) {
+  const header = probe.headers.get('payment-required');
+  const offer = header ? decodePaymentRequiredHeader(header).accepts?.[0] : null;
+  if (offer) {
+    console.log(`\n💬 HTTP 402 Payment Required`);
+    console.log(`   price: ${Number(offer.amount) / 1e8} HBAR  ->  pay to agent account ${offer.payTo}`);
+    console.log(`   network: ${offer.network}, fees sponsored by facilitator ${offer.extra?.feePayer || ''}`);
+    console.log(`\n✍️  Signing the payment and retrying...`);
+  }
+} else if (probe.status === 503) {
+  console.log('\n⏸️  The agent is paused by its balance policy:', (await probe.json().catch(() => ({}))).reason || '');
+  process.exit(1);
+}
+
+// Step 2: pay and get the answer
 const response = await fetchWithPay(`${baseUrl}/api/x402/verify`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
