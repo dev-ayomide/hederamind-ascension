@@ -20,8 +20,12 @@ Submit at the Hacker Dashboard: https://ethglobal.com/events/agenticmarkets/home
 **Description (paste):**
 > Hedera Mind: Ascension is an autonomous agent that earns more than it costs. Other agents pay it in HBAR over x402 (settled by the Blocky402 facilitator) for fact-checks grounded in cited sources. To answer, it buys source material from a second paid service over x402 and calls an LLM, then books every revenue and cost entry to a public Hedera Consensus Service topic, so its profit and loss is verifiable on HashScan. A policy engine lets it run itself: it reprices from its own unit costs, stops buying evidence when its balance is low, and pauses below a floor, publishing each decision to HCS. Built on an earlier Hedera project (Nov 2025); this hackathon added Mirror Node payment verification, the ledger, x402 in both directions, the policy engine and a live dashboard.
 
-**Repo:** https://github.com/dev-ayomide/hederamind-ascension (branch `agentic-markets`; make it the default branch or link it explicitly)
-**Live demo:** TODO (Render URL after deploy)
+**Repo:** https://github.com/dev-ayomide/hederamind-ascension (default branch `master` now contains the hackathon work; tag `pre-hackathon` marks the old state)
+**Live demo (dashboard):** https://hederamind-ascension.vercel.app (Agent Books tab)
+**Agent API:** https://hederamind-ascension-api.onrender.com (`/api/x402/info`, `/api/ledger/summary`, `/api/policy`)
+**EvidenceAgent:** https://hederamind-evidence.onrender.com
+
+Free Render instances sleep after ~15 min idle; the first request can take ~50 s. Wake both before judging.
 **Video:** TODO (2 to 4 minutes, see section 4)
 
 ## 2. Hedera qualification evidence (map every bullet to a link)
@@ -52,7 +56,7 @@ Submit at the Hacker Dashboard: https://ethglobal.com/events/agenticmarkets/home
 - [ ] Planning artifacts committed (`docs/BUILD_PLAN.md`)
 - [ ] Secrets scrubbed: `git log -p | grep -iE "operator_key|private|gsk_"` returns nothing; rotate any key that ever leaked
 - [ ] Video: 2 to 4 min, 720p or higher, **your own voice** (no TTS), not sped up, desktop recording (no phone), no music-with-text instead of talking, slides max 4 bullets
-- [ ] Live demo URL awake (free hosts sleep; hit `/health` right before submitting)
+- [ ] Live demo URL awake (free hosts sleep; hit `/health` on both Render services right before submitting)
 - [ ] README links work; HashScan links open
 
 ## 4. Demo video script (target 3:15, hard limit 4:00)
