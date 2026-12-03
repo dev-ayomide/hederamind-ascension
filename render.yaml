@@ -4,6 +4,7 @@ services:
   - type: web
     name: hederamind-ascension-api
     runtime: node
+    plan: free
     rootDir: backend
     branch: agentic-markets
     buildCommand: npm install
@@ -43,6 +44,7 @@ services:
   - type: web
     name: hederamind-evidence
     runtime: node
+    plan: free
     rootDir: backend
     branch: agentic-markets
     buildCommand: npm install
