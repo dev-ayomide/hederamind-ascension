@@ -56,6 +56,10 @@ app.get('/evidence', async (req, res) => {
   }
   try {
     const { sources } = await lookupEvidence(claim);
+    // Nothing relevant found: respond 404 so the x402 middleware does NOT settle, i.e. the buyer is not charged
+    if (sources.length === 0) {
+      return res.status(404).json({ error: 'No relevant sources found for this claim', claim });
+    }
     res.json({ claim, sources, provider: 'EvidenceAgent', priceTinybars: PRICE_TINYBARS });
   } catch (error) {
     // 5xx means the x402 middleware will not settle, so the buyer is not charged
